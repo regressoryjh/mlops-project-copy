@@ -1,0 +1,16 @@
+# 1. Get all files and empty directories from the current path recursively
+Get-ChildItem -Path . -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { 
+    # Exclude the folders you don't want to list at all (like .git and venv)
+    $_.FullName -notmatch "\\venv\\" -and $_.FullName -notmatch "\\.git\\"
+} | ForEach-Object {
+    if ($_.PSIsContainer) {
+        # Check if the directory is empty
+        if ((Get-ChildItem -Path $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+            # List the folder path with a trailing slash
+            $_.FullName + "\"
+        }
+    } else {
+        # List the file path
+        $_.FullName
+    }
+} | Select-Object | Out-File directory_list.txt
