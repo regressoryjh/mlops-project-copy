@@ -42,7 +42,7 @@ class EnhancedTwitterScraper:
         """
         self.headless = headless
         self.use_cookies = use_cookies
-        self.data_dir = 'data/raw'
+        self.data_dir = 'data'
         self.cookies_dir = 'cookies'
         os.makedirs(self.data_dir, exist_ok=True)
         os.makedirs(self.cookies_dir, exist_ok=True)

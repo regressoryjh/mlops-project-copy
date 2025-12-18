@@ -4,13 +4,37 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
-# Install dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install system dependencies for Chromium + basic utils
+RUN apt-get update && \
+	apt-get install -y --no-install-recommends \
+		ca-certificates \
+		wget \
+		gnupg \
+		unzip \
+		fonts-liberation \
+		libnss3 \
+		libxss1 \
+		libasound2 \
+		libatk1.0-0 \
+		libatk-bridge2.0-0 \
+		libgtk-3-0 \
+		chromium \
+	&& apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Copy application
-COPY scrapers/ /app/scrapers/
+ENV CHROME_BIN=/usr/bin/chromium
+ENV CHROME_PATH=/usr/lib/chromium/
+
+# Install Python dependencies
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# Copy the scraper (project uses 1_scrapers/)
+COPY 1_scrapers/ /app/scrapers/
 COPY data/ /app/data/
+COPY cookies/ /app/cookies/
 
-# Run scraper
-CMD ["python", "scrapers/quick_scraper.py"]
+# Default working directory
+WORKDIR /app
+
+# Run the v5 selenium scraper by default
+CMD ["python", "scrapers/selenium_scraper_ver5.py"]

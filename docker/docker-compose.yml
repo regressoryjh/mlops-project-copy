@@ -33,7 +33,8 @@ services:
         condition: service_healthy
     volumes:
       - ./data:/app/data
-      - ./scrapers:/app/scrapers
+      - ./1_scrapers:/app/scrapers
+      - ./cookies:/app/cookies
     environment:
       - DATABASE_URL=postgresql://admin:admin123@database:5432/indopopbase
       - LOG_LEVEL=INFO
@@ -52,7 +53,7 @@ services:
         condition: service_healthy
     volumes:
       - ./data:/app/data
-      - ./preprocessing:/app/preprocessing
+      - ./3_preprocessing:/app/preprocessing
     environment:
       - DATABASE_URL=postgresql://admin:admin123@database:5432/indopopbase
       - LOG_LEVEL=INFO
@@ -93,7 +94,7 @@ services:
       - ml-service
     volumes:
       - ./data:/app/data
-      - ./dashboard.py:/app/dashboard.py
+      - ./dashboard:/app/dashboard
     environment:
       - DATABASE_URL=postgresql://admin:admin123@database:5432/indopopbase
       - ML_SERVICE_URL=http://ml-service:8000
@@ -111,16 +112,35 @@ services:
       - "5000:5000"
     volumes:
       - ./mlruns:/mlflow/mlruns
-      - ./mlartifacts:/mlflow/mlartifacts
     environment:
       - BACKEND_STORE_URI=postgresql://admin:admin123@database:5432/indopopbase
-      - ARTIFACT_ROOT=/mlflow/mlartifacts
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+      - ARTIFACT_ROOT=s3://mlflow-artifacts
     command: >
       mlflow server
       --backend-store-uri postgresql://admin:admin123@database:5432/indopopbase
-      --default-artifact-root /mlflow/mlartifacts
+      --default-artifact-root s3://mlflow-artifacts
       --host 0.0.0.0
       --port 5000
+    networks:
+      - indopopbase_network
+    restart: unless-stopped
+
+  # MinIO (S3-compatible object store for artifacts & DVC)
+  minio:
+    image: minio/minio:latest
+    container_name: indopopbase_minio
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
     networks:
       - indopopbase_network
     restart: unless-stopped
@@ -147,3 +167,4 @@ networks:
 volumes:
   postgres_data:
   ml_models:
+  minio_data:
